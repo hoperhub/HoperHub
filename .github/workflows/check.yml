@@ -1,0 +1,32 @@
+name: MVP checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: hoperhub_test
+        ports:
+          - "127.0.0.1:3306:3306"
+        options: --health-cmd="mysqladmin ping --silent" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      HOPER_MYSQL_TEST_URL: mysql://root:ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:3306/hoperhub_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pin the local MySQL authentication key
+        run: |
+          docker exec '${{ job.services.mysql.id }}' cat /var/lib/mysql/public_key.pem > "$RUNNER_TEMP/mysql-public.pem"
+          echo "HOPER_MYSQL_RSA_KEY_FILE=$RUNNER_TEMP/mysql-public.pem" >> "$GITHUB_ENV"
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: npm run pilot

@@ -1,0 +1,7 @@
+/.runtime/
+*.sqlite
+*.sqlite-*
+node_modules/
+frontend/.next*/
+frontend/next-env.d.ts
+.env*

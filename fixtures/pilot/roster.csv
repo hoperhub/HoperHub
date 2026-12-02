@@ -1,0 +1,4 @@
+student_code,student_name,guardian_code,guardian_name,email,fee_vnd,trial_start,trial_end
+HV01,Học viên mẫu An,PH01,Gia đình mẫu 1,family-1@pilot.example.test,1000000,08:00,08:30
+HV02,Học viên mẫu Bình,PH01,Gia đình mẫu 1,family-1@pilot.example.test,1000000,08:30,09:00
+HV03,Học viên mẫu Chi,PH02,Gia đình mẫu 2,family-2@pilot.example.test,1000000,09:00,09:30
