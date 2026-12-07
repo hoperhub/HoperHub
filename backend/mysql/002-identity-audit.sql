@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS identity_audit (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  actor_id CHAR(36) NOT NULL,
+  target_id CHAR(36) NOT NULL,
+  action VARCHAR(48) NOT NULL,
+  request_id CHAR(36) NOT NULL,
+  before_role VARCHAR(32) NOT NULL,
+  after_role VARCHAR(32) NOT NULL,
+  before_state VARCHAR(16) NOT NULL,
+  after_state VARCHAR(16) NOT NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB;

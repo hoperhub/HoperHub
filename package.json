@@ -1,31 +1,35 @@
 {
   "name": "hoper-hub",
+  "version": "0.1.0",
   "private": true,
-  "type": "module",
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
   "scripts": {
-    "start": "node backend/serve.js",
-    "demo": "node backend/serve.js --demo",
-    "build": "next build frontend",
-    "backend": "node backend/index.js",
-    "frontend": "next start frontend --hostname 127.0.0.1",
-    "pilot": "node backend/pilot.js",
-    "snapshot": "node backend/snapshot.js",
-    "db:import-sqlite": "node backend/import-sqlite.js",
-    "check": "node --check backend/index.js && node --check backend/serve.js && node --check backend/web-process.js && node --check backend/db.js && node --check backend/db-transfer.js && node --check backend/import-sqlite.js && node --check backend/api.js && node --check backend/growth.js && node --check backend/scale.js && node --check backend/operations.js && node --check backend/pilot.js && node --check backend/snapshot.js && node --check frontend/workspace.js && node --check frontend/growth.js && node --check frontend/scale.js",
-    "test": "node --test"
+    "dev:web": "npm run dev --workspace frontend",
+    "dev:api": "npm run dev --workspace backend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "test:ui": "playwright test",
+    "test:smoke": "npm run smoke --workspace backend",
+    "test:public": "npm run smoke:public --workspace backend",
+    "test:admissions": "npm run smoke:admissions --workspace backend",
+    "test:people": "npm run smoke:people --workspace backend",
+    "test:academic": "npm run smoke:academic --workspace backend",
+    "test:finance": "npm run smoke:finance --workspace backend",
+    "test:reporting": "npm run smoke:reporting --workspace backend",
+    "test:journey": "npm run smoke:journey --workspace backend",
+    "db:migrate": "npm run migrate --workspace backend",
+    "db:seed": "npm run seed --workspace backend",
+    "db:seed:demo": "npm run seed:demo --workspace backend",
+    "db:seed:full-demo": "npm run seed:full-demo --workspace backend"
   },
-  "dependencies": {
-    "@nestjs/common": "^11.2.12",
-    "@nestjs/core": "^11.2.12",
-    "@nestjs/platform-express": "^11.2.12",
-    "mysql2": "^3.26.0",
-    "next": "^16.4.6",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2"
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
   }
 }

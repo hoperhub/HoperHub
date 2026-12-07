@@ -1,19 +1,14 @@
-name: hoperhub-local
 services:
   mysql:
     image: mysql:8.4
     environment:
-      MYSQL_ROOT_PASSWORD: ${HOPER_MYSQL_LOCAL_PASSWORD:?Set a local MySQL password before starting}
-      MYSQL_ROOT_HOST: "%"
-      MYSQL_DATABASE: hoperhub_demo
+      MYSQL_DATABASE: hoper_dev
+      MYSQL_USER: hoper
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+      - hoper_mysql:/var/lib/mysql
 volumes:
-  mysql-data:
+  hoper_mysql:

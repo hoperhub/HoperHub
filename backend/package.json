@@ -1,0 +1,39 @@
+{
+  "name": "@hoper/api",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build && npm start",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=../.env dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "smoke": "node --env-file-if-exists=../.env test/http-smoke.mjs",
+    "smoke:public": "node --env-file-if-exists=../.env test/public-intake-smoke.mjs",
+    "smoke:admissions": "node --env-file-if-exists=../.env test/admissions-smoke.mjs",
+    "smoke:people": "node --env-file-if-exists=../.env test/people-smoke.mjs",
+    "smoke:academic": "node --env-file-if-exists=../.env test/academic-smoke.mjs",
+    "smoke:finance": "node --env-file-if-exists=../.env test/finance-smoke.mjs",
+    "smoke:reporting": "node --env-file-if-exists=../.env test/reporting-smoke.mjs",
+    "smoke:journey": "node --env-file-if-exists=../.env test/journey-smoke.mjs",
+    "migrate": "node --env-file-if-exists=../.env scripts/migrate.mjs",
+    "seed": "node --env-file-if-exists=../.env scripts/seed.mjs",
+    "seed:demo": "npm run build && node --env-file-if-exists=../.env scripts/seed-demo.mjs",
+    "seed:full-demo": "node --env-file-if-exists=../.env scripts/seed-full-demo.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "mysql2": "^3.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

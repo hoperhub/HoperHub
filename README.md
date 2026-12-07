@@ -1,88 +1,73 @@
 # Hoper Hub
 
-Hoper Hub dùng **Next.js App Router và React** cho frontend, **NestJS** cho API và **MySQL 8.4** cho dữ liệu. Backend chạy trên Node.js 24 trở lên và kết nối MySQL qua `mysql2`.
+Next.js App Router, NestJS và MySQL. Root hiện hỗ trợ demo local hành trình P0 từ đăng ký học thử đến lớp, chuyên cần, hóa đơn, khoản thu và báo cáo. Chưa sẵn sàng mở intake thật hoặc phát hành production. [Tiến độ](docs/13_IMPLEMENTATION_PROGRESS.md) · [Kết quả kiểm thử](docs/08_TEST_PLAN.md#kết-quả-thực-thi-b8)
 
-- [frontend/](frontend/) chứa các trang Next.js, biểu mẫu React, giao diện nghiệp vụ Hub và bản demo giao diện gốc.
-- [backend/](backend/) chứa NestJS, các luồng API, migration MySQL, công cụ sao lưu và bộ kiểm thử.
+## Demo liên thông B8
 
-Chạy các lệnh npm từ thư mục gốc. Next.js phục vụ giao diện và chuyển tiếp API cùng địa chỉ tới NestJS, để trình duyệt dùng một origin cho cả đăng nhập và thao tác nghiệp vụ.
+1. Dùng một MySQL loopback mới, chỉ chứa dữ liệu giả lập. Dùng `hoper_dev` để demo thủ công, hoặc provision riêng `hoper_test` và cấp user của ứng dụng quyền trên schema đó để chạy smoke. Compose mặc định tạo **`hoper_dev`**, không tự tạo `hoper_test`. Không đổi tên schema trong URL để trỏ vào dữ liệu đang sử dụng.
+2. Làm theo phần thiết lập bên dưới. Đặt `HOPER_TRIAL_DEMO=1` **trước** khi seed/khởi động API. Không đặt giá học phí thật hoặc thông tin thật vào fixture.
+3. Mở `/vi/trial` hoặc `/en/trial`, gửi yêu cầu, lưu mã tiếp nhận. Đăng nhập Manager (`ceo@example.test`), tìm mã tại `/hub/leads`, phân công `admissions@example.test`, ghi tư vấn, rồi đặt lịch thử. Sau giờ bắt đầu buổi thử, ghi kết quả và chuyển Lead vào một lớp cùng chương trình. Nếu form công khai không thu tên học viên, nhập tên mẫu khi chuyển đổi.
+4. Manager phân công Teacher và tạo buổi học. Từ khi buổi bắt đầu, `teacher@example.test` có thể ghi điểm danh và ghi chú ở `/teacher/schedule`. Các ca smoke chỉ dời thời gian những buổi giả do chúng tạo để không phải đợi; kết quả và điểm danh vẫn được ghi qua API thật.
+5. Manager lập bảng phí giả, phát hành hóa đơn cho Enrollment, ghi nhận khoản thu, xác nhận rồi phân bổ. Mở `/hub/reports?section=finance`: xác nhận làm tăng thực thu, còn phân bổ làm giảm công nợ. Seed không có mức học phí; Manager có quyền thực hiện demo mà không cần tạo thêm tài khoản Finance.
 
-## Chạy thử trên máy
+### Chạy kiểm thử lại
 
-Chạy từ thư mục gốc với Docker Desktop đang hoạt động. Tạo cấu hình cục bộ lần đầu.
+- `npm run build`, `npm run typecheck`, `npm test`; không có script lint trong hai workspace.
+- Khi API/web chạy qua cùng origin và MySQL mới chỉ có migration + seed demo, chạy `npm run test:journey`. Kịch bản kiểm dữ liệu MySQL xuyên suốt và tạo lớp, bảng phí, hóa đơn và tài khoản Finance giả. Dùng fixture mới cho mỗi lần chạy.
+- Để nối với form trình duyệt, gửi một yêu cầu giả bằng địa chỉ `@example.test` qua trang Trial. Đặt `HOPER_E2E_REFERENCE` bằng mã `TR-…` vừa nhận rồi chạy cùng lệnh trước khi phân công Lead. Khi kịch bản in `teacherPath`, mở đường dẫn đó với tài khoản Teacher, chọn **Có mặt** và lưu; sau đó lưu ghi chú `Fictional journey lesson`. Kịch bản sẽ tiếp tục tới báo cáo. Bỏ biến môi trường để chạy API-only.
+- Smoke riêng: `test:smoke`, `test:public`, `test:admissions`, `test:people`, `test:academic`, `test:finance`, `test:reporting` (chạy bằng `npm run <script>`). Dùng DB mới cho các nhóm có phép đếm cố định và khởi động lại API giữa các nhóm để không dùng chung hạn mức login/intake. Trên Windows PowerShell có thể dùng `npm.cmd` thay cho `npm`.
 
-```powershell
-npm ci
-New-Item -ItemType Directory -Force .runtime
-if (-not (Test-Path .runtime/mysql.env)) {
-  $mysqlPassword = node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
-  $mysqlUrl = "mysql://root:${mysqlPassword}@127.0.0.1:3307"
-  @(
-    "HOPER_MYSQL_LOCAL_PASSWORD=$mysqlPassword"
-    "HOPER_MYSQL_DEMO_URL=$mysqlUrl/hoperhub_demo"
-    "HOPER_MYSQL_TEST_URL=$mysqlUrl/hoperhub_test"
-    "HOPER_MYSQL_RSA_KEY_FILE=.runtime/mysql-public.pem"
-  ) | Set-Content -Encoding ascii .runtime/mysql.env
-}
-docker compose --env-file .runtime/mysql.env up -d --wait
-docker compose --env-file .runtime/mysql.env exec -T mysql cat /var/lib/mysql/public_key.pem |
-  Set-Content -Encoding ascii .runtime/mysql-public.pem
-$env:HOPER_DEMO_PASSWORD = (node -e "console.log(require('crypto').randomBytes(24).toString('hex'))")
-npm run demo
-```
+## B6: Học phí và khoản thu
 
-Mở [website](http://127.0.0.1:3000/), [form học thử](http://127.0.0.1:3000/dang-ky-hoc-thu) hoặc [đăng nhập Hub](http://127.0.0.1:3000/login). Demo lưu dữ liệu trong schema `hoperhub_demo` trên volume MySQL cục bộ. Giao diện tham chiếu ban đầu truy cập qua `/demo` trong chế độ này.
+Chạy migration, khởi động API và web, sau đó dùng tài khoản quản lý để mở `/hub/tuition-plans`, `/hub/invoices` và `/hub/payments`. Tạo bảng phí giả theo chương trình và loại tiền, lập hóa đơn từ ghi danh, duyệt giảm giá nếu cần, rồi phát hành. Ghi nhận tiền thật sự đã nhận qua giao diện thủ công, xác nhận, sau đó phân bổ vào hóa đơn cùng loại tiền. Với môi trường thử nghiệm, chỉ dùng hồ sơ và tiền giả lập; seed không đặt mức học phí.
 
-Nếu chuyển demo cũ, dừng máy chủ ghi vào SQLite và chạy `npm run db:import-sqlite -- --demo .runtime/demo.sqlite` **trước lần khởi động đầu tiên** với schema MySQL demo mới. Lệnh giữ nguyên tệp nguồn, chuyển bản ghi theo thứ tự khóa ngoại và đối chiếu từng bảng. Sau khi chuyển, đăng nhập lại và cấp lại lời mời đang chờ.
+`npm run test:finance` yêu cầu API và web đang chạy trên schema `hoper_test` cách ly với các tài khoản seed. Smoke tạo dữ liệu tài chính giả và chỉnh ngày đến hạn của một hóa đơn giả để kiểm quá hạn; không chạy trên DB dùng chung.
 
-| Tài khoản mẫu | Vai trò | Công việc |
-| --- | --- | --- |
-| `admin@hoper.test` | Quản trị hệ thống | Mời tài khoản, cấp vai trò, khóa và tra nhật ký |
-| `ceo@hoper.test` | Rio | Tuyển sinh, lớp, học phí và báo cáo |
-| `academic@hoper.test` | Sandy | Hồ sơ, lớp, lịch, điểm danh và báo cáo học thuật |
-| `admissions@hoper.test` | Tuyển sinh | Hồ sơ đăng ký, tư vấn, học thử, ghi danh và xếp lớp |
-| `teacher@hoper.test` | Giáo viên | Lớp, lịch thử và buổi được giao, điểm danh, nhật ký |
-| `finance@hoper.test` | Học phí | Phát hành, ghi khoản thu, đối soát và báo cáo tài chính |
+## B5: Học vụ
 
-Mật khẩu dùng chung lấy từ `HOPER_DEMO_PASSWORD`. Giữ lại giá trị này để mở lại cùng schema. Với schema demo cũ dùng mật khẩu mặc định, hãy tạo schema demo mới để dùng mật khẩu mới. Demo chỉ lắng nghe trên địa chỉ loopback.
+Sau khi chạy migration và seed, đăng nhập bằng tài khoản quản lý để mở `/hub/catalog`, `/hub/classes`, `/hub/enrollments` hoặc `/hub/schedule`. Tạo chương trình/lớp, phân công Teacher theo ngày hiệu lực, ghi danh, rồi sinh lịch tuần. Lead đã học thử có thể ghi danh vào lớp cùng chương trình từ CRM. Teacher xem lớp/buổi được giao qua `/teacher/classes` và `/teacher/schedule`.
 
-## Chạy bản build
+Chạy `npm run test:academic` khi API và web đang chạy với dữ liệu giả trên MySQL `hoper_test` cách ly. Chạy `npm test` để kiểm các phép tính ngày giờ và mặc định lịch tuần.
 
-```powershell
-npm run build
-npm start
-```
+## Chạy trên máy phát triển
 
-`npm start` chạy Next.js ở cổng 3000 và NestJS ở cổng nội bộ 4000 sau khi thiết lập biến staging. Có thể chạy riêng `npm run backend` và `npm run frontend`. Nếu NestJS dùng địa chỉ khác, đặt `HOPER_BACKEND_URL` cho tiến trình frontend và `HOPER_ORIGIN` cho backend theo URL mà người dùng mở.
+Cần Node.js 24 trở lên, npm và MySQL 8.4. Có thể dùng Docker Compose để tạo một database riêng cho dự án.
 
-## Thử một lớp
+1. Chạy `npm ci` ở root.
+2. Sao chép `.env.example` thành `.env`. Tạo giá trị khác nhau cho `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, `HOPER_CSRF_SECRET` và `HOPER_DEV_PASSWORD`. Dùng `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` để sinh giá trị. Đặt `HOPER_DATABASE_URL` theo dạng `mysql://hoper:<MYSQL_PASSWORD>@127.0.0.1:3307/hoper_dev`. Giữ `.env` ở máy cục bộ.
+3. Chạy `docker compose up -d mysql`. Sau khi MySQL sẵn sàng, tạo thư mục `.local` và chạy `docker compose cp mysql:/var/lib/mysql/ca.pem .local/mysql-ca.pem` để dùng CA của chính database này. Sau đó chạy `npm run db:migrate` và `npm run db:seed`. Migration và seed chạy riêng với tiến trình web/API. Cả hai script chỉ chấp nhận schema cục bộ `hoper_dev` hoặc `hoper_test`.
+4. Mở hai terminal ở root và chạy `npm run dev:api` và `npm run dev:web`. Dùng chính xác `http://localhost:3000` nếu giữ mặc định `HOPER_ORIGIN`.
+5. Đăng nhập bằng `admin@example.test`, `ceo@example.test` hoặc `teacher@example.test` với mật khẩu mẫu đã đặt trong `HOPER_DEV_PASSWORD`. Seed giữ nguyên tài khoản đã tồn tại, kể cả khi giá trị này thay đổi.
 
-1. Gửi form bằng dữ liệu giả. Mở Hub bằng tài khoản Rio hoặc tuyển sinh, mở hồ sơ, phân công, ghi tư vấn và đặt lịch thử.
-2. Ghi kết quả buổi thử, xác nhận ghi danh và xếp học viên vào lớp có cùng chương trình. Chế độ demo có sẵn lớp thử nghiệm và Ngọc Mai.
-3. Sandy mở lịch giảng dạy, tạo lịch lặp theo tuần và thử đổi riêng một buổi. Kiểm tra ngày hiệu lực của phân công và lượt xếp lớp.
-4. Giáo viên mở trang của mình trên điện thoại, chọn buổi, lưu điểm danh rồi lưu nhật ký. Buổi qua giờ chỉ rời danh sách theo dõi của Sandy khi cả hai phần đã hoàn tất hoặc khi buổi đã hủy.
-5. Học phí tạo hóa đơn nháp 1.000.000 đồng, phát hành, ghi hai khoản 400.000 và 600.000 đồng rồi xác nhận đối soát. Kiểm tra công nợ bằng 0 và đối chiếu hai khoản thu trong Báo cáo.
-6. Admin tạo liên kết mời và chuyển riêng cho người nhận. Liên kết dùng một lần trong 48 giờ. Thử khóa tài khoản mẫu bổ sung trong khi tài khoản đó đang đăng nhập.
+API mặc định ở loopback cổng 4000. Swagger ở `http://127.0.0.1:4000/api/docs` khi phát triển. Nếu đổi cổng, đặt `HOPER_API_URL` cho tiến trình Next.js và cập nhật `HOPER_API_PORT` cho API.
 
-## API và kiểm thử
+## Kiểm tra
 
-- [Hợp đồng OpenAPI](docs/openapi.json), cũng có tại `/openapi.json` khi máy chủ đang chạy.
-- `npm run check` kiểm tra cú pháp JavaScript. `npm test` dùng `HOPER_MYSQL_TEST_URL` để tạo các schema kiểm thử riêng và dọn chúng khi kết thúc. GitHub Actions chạy với MySQL 8.4.
-- Giờ lịch nhập theo giờ Việt Nam, lưu dưới dạng UTC. Ngày nghiệp vụ và kỳ học phí dùng ngày Việt Nam.
-- Hóa đơn phát hành theo từng lượt ghi danh và tháng. Tổng học phí nhập bằng số nguyên VND. Công nợ báo cáo là số đã phát hành đến ngày cuối kỳ trừ các khoản thu đến cùng ngày. Đã thu trong kỳ tính theo ngày nhận tiền.
-- Hệ thống giữ một vai trò trên mỗi tài khoản, một phân công giáo viên chính theo ngày và một lượt xếp lớp đang mở trên mỗi lượt ghi danh. Chuyển lớp có hiệu lực theo ngày. Có thể thay giáo viên hoặc đổi riêng giờ của một buổi.
-- Gửi lại form cùng học viên, liên hệ và chương trình trong 7 ngày sẽ nhận cùng mã. Đăng ký cho học viên khác vẫn có mã riêng.
+- `npm run typecheck` kiểm TypeScript ở hai workspace.
+- `npm test` chạy ca mật khẩu, session, CSRF, RBAC và giới hạn schema cục bộ.
+- `npm run build` tạo bản build cho cả hai ứng dụng.
+- `npm run test:ui` chạy Playwright bằng Microsoft Edge đã cài sẵn. Dùng API và web qua cùng origin loopback, MySQL `hoper_test` mới chỉ có migration và seed demo, rồi truyền `HOPER_ORIGIN`, `HOPER_DATABASE_URL`, `HOPER_MYSQL_CA_FILE`, `HOPER_DEV_PASSWORD` và `HOPER_TRIAL_DEMO=1` của fixture vào tiến trình test. Chạy `npm run build` trước để có backend dist cho ca liên thông. Ảnh và kết quả nằm trong `.local/playwright/`. Dùng fixture mới mỗi lượt. [Báo cáo kiểm thử giao diện](docs/UI_TEST_REPORT.md)
+- `npm run test:smoke` dùng tài khoản giả lập để kiểm tra web, MySQL readiness, validation, đăng nhập, phân quyền và thu hồi phiên. Chạy sau khi migration, seed, web và API đã sẵn sàng.
+- Với schema thử nghiệm mới chỉ chứa seed, đặt `HOPER_B1_LIFECYCLE_SMOKE=1` trước khi chạy smoke để kiểm thêm khóa/mở khóa tài khoản mẫu, bảo vệ Admin cuối và audit. Không bật tùy chọn này trên dữ liệu dùng chung.
 
-Ma trận vai trò, chương trình mẫu, quy tắc ghi danh và học phí ở đây là mặc định chạy thử để đội Hoper duyệt.
+Kiểm tra thủ công: mở trang chủ khi chưa đăng nhập, rồi đăng nhập lần lượt bằng ba tài khoản mẫu. Xác nhận Admin và quản lý vào `/hub` với tiêu đề khác nhau, Teacher vào `/teacher`, và đăng xuất đưa về trang đăng nhập. Trong Swagger, xác nhận `PATCH /api/v1/users/{id}` và `GET /api/v1/audit`; dùng smoke cho thao tác ghi qua proxy với Origin và CSRF hợp lệ.
 
-## Đưa lên staging
+B1 cung cấp login/logout, guard và quản trị vai trò, trạng thái tài khoản. Admin có quyền của các vai trò khác và có thể đổi vai trò, khóa hoặc mở khóa tài khoản tại `/hub/accounts`. Chỉ Admin được cập nhật tài khoản và đọc 50 sự kiện quản trị gần nhất qua API. Thay đổi thu hồi phiên của tài khoản đích và ghi audit cùng giao dịch. [Kiến trúc](docs/02_SYSTEM_ARCHITECTURE.md) · [Tiến độ](docs/13_IMPLEMENTATION_PROGRESS.md)
 
-Xem [hướng dẫn staging và pilot](docs/MVP_PILOT.md) để khởi tạo Admin riêng, đưa lên HTTPS, sao lưu, phục hồi và ghi kết quả nghiệm thu.
+## B2: Kiểm thử website và đăng ký học thử
 
-## Phase 2 · Growth
+Website ở `/`, `/vi` và `/en`. Intake mặc định đóng. Trên MySQL local cách ly, đặt `HOPER_TRIAL_DEMO=1`, chạy `npm run db:migrate` và `npm run db:seed`, rồi khởi động API và web như trên. Mở `/vi/trial` hoặc `/en/trial` và chỉ dùng thông tin giả lập. Form thu tên người liên hệ và một email hoặc số điện thoại; không cần tên/ngày sinh của trẻ.
 
-Xem [luồng kiểm thử Growth](docs/GROWTH.md) để thiết lập tiêu chí, ghi đánh giá và coaching, duyệt báo cáo, công bố Challenge Club và mời phụ huynh vào `/parent`. Migration Growth tự áp dụng khi khởi động trên cơ sở dữ liệu Phase 1.
+Trên schema mới `hoper_test`, chạy `npm run test:public` để kiểm website, API và dữ liệu MySQL. Smoke tạo Lead giả và chạy đến ngưỡng 429; để kiểm thủ công ngay sau đó, khởi động lại API local. Giới hạn demo là 10 yêu cầu hợp lệ về DTO mỗi 10 phút trên mỗi kết nối nguồn, cộng giới hạn tổng theo tiến trình. Khi dùng Next proxy, các khách qua cùng proxy chia sẻ bucket; không dùng header IP tự khai báo để mở rộng hạn mức. Cấu hình giới hạn tại proxy tin cậy trước khi phát hành.
 
-## Phase 3 · Scale
+## B3: Kiểm thử tuyển sinh
 
-[Hướng dẫn Scale](docs/SCALE.md) mô tả cách thử chi phí, bảng lương, phê duyệt, hộp thư và đồng bộ lịch trên môi trường giả lập.
+Chạy migration và seed như trên. Đăng nhập `ceo@example.test` để mở `/hub/leads`: tìm yêu cầu giả từ website, phân công `admissions@example.test`, ghi tư vấn, đặt và đổi lịch, rồi theo dõi lịch sử. Giáo viên mẫu chỉ thấy lịch của mình ở `/teacher/trials`. Màn hình dùng giờ Việt Nam; API nhận ngày giờ ISO có múi giờ. Không dùng thông tin học viên thật.
+
+Với schema `hoper_test` cách ly mới, bật demo, khởi động API/web rồi chạy `npm run test:admissions`. Ca kiểm tạo thêm tài khoản giả, Lead và lịch, và đặt thời gian một số buổi giả về quá khứ để xác minh kết quả. Nếu vừa chạy smoke B2, khởi động lại API local trước để xóa giới hạn thử nghiệm. Từ B5, khi chọn lớp cho Lead đã học thử, chuyển đổi tạo hoặc dùng lại các hồ sơ People rồi tạo Enrollment thật.
+
+## B4: Kiểm thử danh bạ
+
+Chạy lại migration và seed. Thử tạo và chỉnh sửa hồ sơ giả trong `/hub/students`, `/hub/parents` và `/hub/teachers` với tài khoản quản lý. Tài khoản Teacher thấy hồ sơ cá nhân ở `/teacher/profile`. Với Lead đã học thử, dùng **Tạo hoặc liên kết hồ sơ**; kết quả là chờ ghi danh, không tạo Enrollment.
+
+Dùng `npm run test:people` trên schema `hoper_test` cách ly với demo bật. Khởi động lại API nếu vừa chạy một nhóm smoke khác vì login có giới hạn tần suất. Không dùng dữ liệu thật.
