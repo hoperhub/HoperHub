@@ -2,7 +2,8 @@
 
 ## Phạm vi
 
-- Duy trì JavaScript ESM và JSX trên nền hiện tại. Repo dùng Node.js 24+, npm ở thư mục gốc, Next.js App Router, NestJS và MySQL 8.4. Việc chuyển sang TypeScript cần yêu cầu riêng.
+- Dùng công nghệ và quy ước của nhánh được giao. `main` hiện dùng JavaScript ESM và JSX. Khi làm trên `hoperhub-source`, theo bản triển khai TypeScript và hướng dẫn của nhánh đó trong phạm vi được giao. Nếu nhiệm vụ cần chọn hoặc đổi công nghệ, lấy quyết định từ người có thẩm quyền của dự án trước khi thực hiện phần bị ảnh hưởng.
+- Các đường dẫn, lệnh và quy ước bên dưới mô tả baseline hiện tại của `main`. Khi làm trên nhánh khác, đối chiếu tài liệu, manifest và CI của nhánh đó.
 - Giữ web và API cùng origin. Với thay đổi xuyên frontend/backend, lần theo route Next.js, lớp chuyển tiếp trong `frontend/server-api.js` và dispatcher trong `backend/api.js`. Tái sử dụng cơ chế kiểm quyền và phạm vi hồ sơ ở backend.
 - MySQL là cơ sở dữ liệu runtime. Dùng `backend/mysql/` và `backend/db.js` khi sửa schema; các tệp SQLite phục vụ luồng nhập dữ liệu cũ. Dùng schema test riêng và fixture giả lập cho kiểm thử có ghi dữ liệu.
 
